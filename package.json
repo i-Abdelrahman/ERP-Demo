@@ -4,9 +4,13 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
-    "test": "node core.test.js"
+    "test": "node core.test.js && node ledger.test.js"
   },
   "devDependencies": {
     "vite": "6.4.1"
+  },
+  "dependencies": {
+    "@fontsource-variable/cairo": "^5.3.1",
+    "lucide": "^1.96.0"
   }
 }

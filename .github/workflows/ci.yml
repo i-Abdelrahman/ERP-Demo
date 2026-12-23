@@ -2,7 +2,7 @@ name: Demo CI
 on:
   pull_request:
   push:
-    branches: [demo-v1, demo-v2]
+    branches: [demo-v1, demo-v2, demo-v3]
 permissions:
   contents: read
 jobs:
@@ -14,6 +14,6 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --no-audit --no-fund
-      - run: node --check app.js && node --check core.js
+      - run: node --check app.js && node --check core.js && node --check ledger.js
       - run: npm test
       - run: npm run build
