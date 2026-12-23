@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import * as L from './ledger.js';
+for(const level of [1,2,3]){const s=L.demo(level);assert.equal(s.invoices.length,24);assert.equal(L.stats(s).sales,48520);assert.equal(L.stats(s).profit,12858);assert.equal(s.cash.length,level===1?1:3);assert.deepEqual(L.restore(JSON.stringify(s)),s);}
+const s=L.base();
+const item=L.addItem(s,{name:'أسود',code:'P1',unit:'',stock:10,cost:100,price:150,min:1});
+const customer=L.addParty(s,{name:'عميل',type:'customer',code:'C1',opening:0});
+const supplier=L.addParty(s,{name:'مورد',type:'supplier',code:'S1',opening:0});
+assert.throws(()=>L.addItem(s,{name:'duplicate',code:'p1',stock:0,cost:0,price:0}));
+const b=L.makeInvoice(s,{type:'buy',partyId:supplier,lines:[{itemId:item,qty:10,price:120}],paid:500,cashId:'bank'});
+assert.equal(s.items[0].stock,20);assert.equal(s.items[0].cost,110);assert.equal(L.partyBalance(s,supplier),700);assert.equal(L.cashBalance(s,'bank'),29500);
+const v=L.makeInvoice(s,{type:'sale',partyId:customer,lines:[{itemId:item,qty:2,price:150},{itemId:item,qty:3,price:150}],discount:50,paid:200});
+assert.equal(s.items[0].stock,15);assert.equal(L.partyBalance(s,customer),500);assert.equal(L.stats(s).gross,150);assert.equal(L.cashBalance(s,'cash'),30200);assert.equal(L.lastPrice(s,'sale',customer,item),150);
+L.payInvoice(s,v,{amount:100,cashId:'wallet'});assert.equal(L.cashBalance(s,'wallet'),2100);assert.equal(L.partyBalance(s,customer),400);
+const before=JSON.stringify(s);assert.throws(()=>L.makeInvoice(s,{type:'sale',partyId:customer,lines:[{itemId:item,qty:1,price:150},{itemId:item,qty:99,price:150}]}));assert.equal(JSON.stringify(s),before);
+const i=s.invoices.find(i=>i.id===v);L.returnLine(s,v,i.lines[0].id,{qty:1});assert.equal(s.items[0].stock,16);assert.equal(L.partyBalance(s,customer),260);assert.equal(L.stats(s).gross,120);
+L.expense(s,{name:'نقل',category:'نقل',amount:50,cashId:'cash'});assert.equal(L.stats(s).profit,70);
+const cash=L.stats(s).cash;L.transfer(s,{from:'cash',to:'bank',amount:100});assert.equal(L.stats(s).cash,cash);assert.equal(L.stats(s).profit,70);
+const q=L.createDocument(s,{partyId:customer,lines:[{itemId:item,qty:1,price:150}]});L.advance(s,q);const order=s.documents.find(d=>d.kind==='order');L.advance(s,order.id);assert.throws(()=>L.advance(s,order.id));
+const snap=JSON.stringify(s);assert.throws(()=>L.payInvoice(s,b,{amount:99999}));assert.equal(JSON.stringify(s),snap);
+L.close(s,L.today());assert.throws(()=>L.expense(s,{name:'x',amount:1,cashId:'cash'}));assert.throws(()=>L.count(s,item,10));assert.deepEqual(L.restore(JSON.stringify(s)),s);
+console.log('V3 PASS: weighted cost, invoices, allocation, returns, cash, ledger, documents, close, restore, plan isolation');
